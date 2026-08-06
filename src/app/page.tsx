@@ -1,65 +1,129 @@
-import Image from "next/image";
+"use client";
+
+import Header from "@/components/own/Header";
+import MapSection from "@/components/own/MapSection";
+import SearchForm from "@/components/own/SearchForm";
+import WeatherDetails from "@/components/own/WeatherDetails";
+import { Weather } from "@/entity/Weather";
+import { useWeatherCache } from "@/hooks/useWeatherCache";
+import { useCityCache } from "@/hooks/useCityCache";
+import axiosInstance from "@/lib/axios";
+import { useEffect, useState } from "react";
+
+import PinnedCitiesBar from "@/components/own/PinnedCitiesBar";
+import ExtendedTelemetrySection from "@/components/own/ExtendedTelemetrySection";
+import Footer from "@/components/own/Footer";
+import { Component as NeonLoader } from "@/components/ui/neon-loader";
 
 export default function Home() {
+  const { city, setCity } = useCityCache();
+  const { getCityWeather, setCityWeather } = useWeatherCache();
+
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isBooting, setIsBooting] = useState(true);
+
+  // 1-second initial boot sequence timer
+  useEffect(() => {
+    const bootTimer = setTimeout(() => {
+      setIsBooting(false);
+    }, 1000);
+    return () => clearTimeout(bootTimer);
+  }, []);
+
+  // Derive weather directly from Redux cache map
+  const weather = city ? getCityWeather(city) : null;
+
+  useEffect(() => {
+    if (!city) return;
+
+    setIsLoading(true);
+    const cachedData = getCityWeather(city) as Weather & { _fetchedAt?: number };
+    const isCacheValid = cachedData && cachedData._fetchedAt && (Date.now() - cachedData._fetchedAt) < 60 * 60 * 1000;
+
+    if (cachedData) {
+      if (city.includes(",") && cachedData.locationName) {
+        setCity(cachedData.locationName, { lat: cachedData.latitude, lon: cachedData.longitude });
+      }
+      if (isCacheValid && refreshKey === 0) {
+        // Show brief satellite telemetry scanning animation even when data is cached
+        const timer = setTimeout(() => {
+          setIsLoading(false);
+        }, 450);
+        return () => clearTimeout(timer);
+      }
+    }
+
+    (async () => {
+      try {
+        const { data: resData } = await axiosInstance.get<{ success: boolean; data: Weather }>(
+          `api/weather/${city}`
+        );
+
+        const weatherData = resData?.data ?? (resData as unknown as Weather);
+        if (weatherData) {
+          setCityWeather(city, weatherData);
+          if (weatherData.locationName) {
+            setCityWeather(weatherData.locationName, weatherData);
+            setCity(weatherData.locationName, { lat: weatherData.latitude, lon: weatherData.longitude });
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching weather:", err);
+      } finally {
+        setTimeout(() => {
+          setIsLoading(false);
+        }, 300);
+      }
+    })();
+  }, [city, refreshKey]);
+
+  const handleRefresh = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      {/* Initial Boot Sequence Neon Loader Overlay */}
+      <div
+        className={`fixed inset-0 z-[9999] bg-black flex items-center justify-center transition-all duration-700 ease-out ${
+          isBooting
+            ? "opacity-100 scale-100"
+            : "opacity-0 pointer-events-none scale-105"
+        }`}
+      >
+        <NeonLoader />
+      </div>
+
+      {/* Main Dashboard Surface with Fade-In Entrance */}
+      <main
+        className={`min-h-screen bg-black text-white font-sans antialiased selection:bg-[#1c69d4] selection:text-white transition-all duration-700 ease-out ${
+          isBooting
+            ? "opacity-0 scale-[0.99]"
+            : "opacity-100 scale-100"
+        }`}
+      >
+        <Header />
+
+        <div className="max-w-360 mx-auto px-6 py-8 flex flex-col space-y-6">
+          {/* Top Row: Balanced Left Primary Telemetry Box + Right Map Section */}
+          <div className="flex flex-col lg:flex-row gap-6">
+            <section className="w-full lg:w-5/12 flex flex-col space-y-6">
+              <SearchForm />
+              <PinnedCitiesBar />
+
+              <WeatherDetails data={weather ?? undefined} activeCity={city} isLoading={isLoading} onRefresh={handleRefresh} />
+            </section>
+
+            <MapSection />
+          </div>
+
+          {/* Bottom Row: Full-Width Extended Telemetry Section (Air Quality & Forecast Deck) */}
+          <ExtendedTelemetrySection weather={weather ?? undefined} isLoading={isLoading} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <Footer />
       </main>
-    </div>
+    </>
   );
 }
