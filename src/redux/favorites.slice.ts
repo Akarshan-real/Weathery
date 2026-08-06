@@ -5,7 +5,7 @@ interface FavoritesState {
 }
 
 const initialState: FavoritesState = {
-  pinnedCities: ["Tarakeswar", "Kolkata"],
+  pinnedCities: [],
 };
 
 export const favoritesSlice = createSlice({
