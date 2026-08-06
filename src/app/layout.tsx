@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ReduxProvider } from '@/components/providers/ReduxProvider'
 import { LenisProvider } from '@/components/providers/LenisProvider'
+import { Analytics } from '@vercel/analytics/react'
 import './globals.css'
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -8,8 +9,8 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: 'Weather App',
-  description: 'Weather app',
+  title: 'Weathery',
+  description: 'Real-time meteorological telemetry and radar mapping platform.',
 }
 
 export default function RootLayout({
@@ -23,6 +24,7 @@ export default function RootLayout({
         <LenisProvider>
           <ReduxProvider>
             {children}
+            <Analytics />
           </ReduxProvider>
         </LenisProvider>
       </body>

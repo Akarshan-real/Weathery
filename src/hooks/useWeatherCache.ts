@@ -11,7 +11,11 @@ export function useWeatherCache() {
   const weatherMap = useSelector((state: RootState) => state.weather.weatherMap)
 
   const getCityWeather = (cityName: string) => {
-    return weatherMap[cityName] || null
+    if (!cityName) return null;
+    if (weatherMap[cityName]) return weatherMap[cityName];
+    const lower = cityName.toLowerCase().trim();
+    const entry = Object.entries(weatherMap).find(([k]) => k.toLowerCase().trim() === lower);
+    return entry ? entry[1] : null;
   }
 
   const setCityWeather = (cityName: string, data: Weather) => {

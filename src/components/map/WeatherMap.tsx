@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from "react-le
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { cn } from "@/lib/utils";
+import { Plus, Minus, Crosshair } from "lucide-react";
 
 type MapThemeKey = "dark" | "voyager" | "positron";
 
@@ -24,20 +25,73 @@ const MAP_THEMES: Record<MapThemeKey, { name: string; url: string }> = {
 };
 
 // Helper component to smoothly animate the map when coordinates change
-function MapController({ center, zoom }: { center: [number, number]; zoom: number }) {
+function MapController({ lat, lon, zoom }: { lat: number; lon: number; zoom: number }) {
   const map = useMap();
   
   useEffect(() => {
-    if (center[0] !== undefined && center[1] !== undefined) {
-      map.flyTo(center, zoom, {
+    // Physically lock and disable all cursor dragging and touch movement on the Leaflet map instance
+    map.dragging.disable();
+    map.touchZoom.disable();
+    map.doubleClickZoom.disable();
+    map.boxZoom.disable();
+    map.keyboard.disable();
+
+    // Force Leaflet to recalculate container dimensions on mobile mount & resize
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 100);
+
+    if (lat !== undefined && lon !== undefined) {
+      map.flyTo([lat, lon], zoom, {
         animate: true,
-        duration: 2.5,
+        duration: 2.0,
         easeLinearity: 0.25,
       });
     }
-  }, [center, zoom, map]);
+
+    return () => clearTimeout(timer);
+  }, [lat, lon, zoom, map]);
 
   return null;
+}
+
+// Tactical Map Zoom & Re-Center Controls Component
+function ZoomControls({ position, defaultZoom }: { position: [number, number]; defaultZoom: number }) {
+  const map = useMap();
+
+  return (
+    <div className="absolute bottom-4 right-4 z-[1000] flex flex-col space-y-1.5">
+      {/* Re-center Target Button */}
+      <button
+        type="button"
+        title="Re-center Target"
+        onClick={() => map.flyTo(position, defaultZoom, { animate: true, duration: 1.5 })}
+        className="w-8 h-8 bg-black/90 text-gray-300 hover:text-white hover:bg-[#1c69d4] hover:border-[#1c69d4] border border-[#3c3c3c] flex items-center justify-center transition-all shadow-md cursor-pointer rounded-none"
+      >
+        <Crosshair className="w-4 h-4" />
+      </button>
+
+      {/* Zoom In Button */}
+      <button
+        type="button"
+        title="Zoom In"
+        onClick={() => map.zoomIn()}
+        className="w-8 h-8 bg-black/90 text-gray-300 hover:text-white hover:bg-[#1c69d4] hover:border-[#1c69d4] border border-[#3c3c3c] flex items-center justify-center transition-all shadow-md cursor-pointer rounded-none"
+      >
+        <Plus className="w-4 h-4" />
+      </button>
+
+      {/* Zoom Out Button */}
+      <button
+        type="button"
+        title="Zoom Out"
+        onClick={() => map.zoomOut()}
+        className="w-8 h-8 bg-black/90 text-gray-300 hover:text-white hover:bg-[#1c69d4] hover:border-[#1c69d4] border border-[#3c3c3c] flex items-center justify-center transition-all shadow-md cursor-pointer rounded-none"
+      >
+        <Minus className="w-4 h-4" />
+      </button>
+    </div>
+  );
 }
 
 interface WeatherMapProps {
@@ -71,7 +125,7 @@ export default function WeatherMap({ lat, lon, cityName, temp, condition }: Weat
   });
 
   return (
-    <div className="w-full h-full relative" style={{ minHeight: "500px" }}>
+    <div className="w-full h-full min-h-[350px] sm:min-h-[450px] lg:min-h-[500px] relative">
       {/* Tactical Map Theme Switcher Controls */}
       <div className="absolute top-3 right-3 z-[1000] flex space-x-1 bg-black/80 backdrop-blur-md p-1 border border-[#3c3c3c] rounded-none">
         {(Object.keys(MAP_THEMES) as MapThemeKey[]).map((key) => (
@@ -105,7 +159,7 @@ export default function WeatherMap({ lat, lon, cityName, temp, condition }: Weat
         boxZoom={false}
         keyboard={false}
         touchZoom={false}
-        style={{ width: "100%", height: "100%", background: "#0d0d0d" }}
+        style={{ width: "100%", height: "100%", minHeight: "350px", background: "#0d0d0d" }}
       >
         {/* Dynamic Base Tile Layer */}
         <TileLayer
@@ -115,7 +169,10 @@ export default function WeatherMap({ lat, lon, cityName, temp, condition }: Weat
         />
 
         {/* Dynamic Fly-To Controller */}
-        <MapController center={position} zoom={zoom} />
+        <MapController lat={centerLat} lon={centerLon} zoom={zoom} />
+
+        {/* Tactical Zoom In, Zoom Out, & Re-Center Controls */}
+        <ZoomControls position={position} defaultZoom={zoom} />
 
         {/* City Marker */}
         {!isInitial && (

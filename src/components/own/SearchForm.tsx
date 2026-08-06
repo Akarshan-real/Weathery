@@ -21,7 +21,7 @@ interface SearchBarProps {
 }
 
 export default function SearchForm({ onSelectCity, onSearchSubmit }: SearchBarProps) {
-  const { city, setCity, deleteCity } = useCityCache();
+  const { city, setCity, deleteCity, history } = useCityCache();
   const { weatherMap } = useWeatherCache();
   const { formatTemp } = useUnit();
 
@@ -57,27 +57,19 @@ export default function SearchForm({ onSelectCity, onSearchSubmit }: SearchBarPr
 
   const cityInput = watch("city");
 
-  // Derive unique previous search history from Redux weather map (last 3 items)
+  // Derive unique previous search history from Redux history slice (most recent first, max 3)
   const previousSearches = useMemo(() => {
-    const list: Array<{ name: string; temp?: number; condition?: string; lat?: number; lon?: number }> = [];
-    const seen = new Set<string>();
-
-    Object.entries(weatherMap).forEach(([key, w]) => {
-      const displayKey = w.locationName || key;
-      if (displayKey && !displayKey.includes(",") && !seen.has(displayKey.toLowerCase())) {
-        seen.add(displayKey.toLowerCase());
-        list.push({
-          name: displayKey,
-          temp: w.temperatureCelsius,
-          condition: w.conditionText,
-          lat: w.latitude,
-          lon: w.longitude,
-        });
-      }
+    return (history || []).slice(0, 3).map((item) => {
+      const w = weatherMap[item.name] || weatherMap[item.name.toLowerCase()];
+      return {
+        name: item.name,
+        temp: w?.temperatureCelsius,
+        condition: w?.conditionText,
+        lat: item.coords?.lat ?? w?.latitude,
+        lon: item.coords?.lon ?? w?.longitude,
+      };
     });
-
-    return list.slice(-3).reverse();
-  }, [weatherMap]);
+  }, [history, weatherMap]);
 
   // Initialize session token once on mount
   useEffect(() => {

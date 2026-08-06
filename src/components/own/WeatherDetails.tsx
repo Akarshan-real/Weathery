@@ -133,14 +133,14 @@ export default function WeatherDetails({ className = "", data: w, activeCity, is
       </div>
 
       {/* City Title & Pin Button */}
-      <div className="flex items-start justify-between mb-1">
-        <h1 className="text-4xl font-bold uppercase tracking-tight text-white">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-1">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight text-white break-words">
           {w.locationName}, {w.country}
         </h1>
         <button
           type="button"
           onClick={() => togglePin(w.locationName)}
-          className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border transition-all duration-200 cursor-pointer rounded-none shrink-0 ${
+          className={`flex items-center justify-center space-x-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border transition-all duration-200 cursor-pointer rounded-none shrink-0 self-start sm:self-auto ${
             pinned
               ? "bg-[#1c69d4] border-[#1c69d4] text-white shadow-[0_0_10px_rgba(28,105,212,0.4)]"
               : "bg-black/50 border-[#3c3c3c] text-gray-400 hover:text-white hover:border-white"
@@ -151,35 +151,35 @@ export default function WeatherDetails({ className = "", data: w, activeCity, is
         </button>
       </div>
 
-      <p className="text-xs text-[#7e7e7e] uppercase tracking-wider mb-6 flex items-center space-x-1.5">
-        <Compass className="w-3.5 h-3.5 text-[#1c69d4]" />
+      <p className="text-xs text-[#7e7e7e] uppercase tracking-wider mb-6 flex flex-wrap items-center gap-1.5">
+        <Compass className="w-3.5 h-3.5 text-[#1c69d4] shrink-0" />
         <span>LAT: {w.latitude}° N | LON: {w.longitude}° E</span>
       </p>
 
       {/* Main Temperature & Condition Summary */}
-      <div className="flex items-center space-x-5 mb-8 pb-6 border-b border-[#3c3c3c]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-5 mb-8 pb-6 border-b border-[#3c3c3c]">
         {w.conditionIcon && (
-          <img src={w.conditionIcon} alt={w.conditionText} className="w-16 h-16 object-contain" />
+          <img src={w.conditionIcon} alt={w.conditionText} className="w-14 h-14 sm:w-16 sm:h-16 object-contain shrink-0" />
         )}
-        <div className="flex items-baseline space-x-4">
-          <span className="text-7xl font-bold tracking-tighter">
+        <div className="flex flex-wrap items-baseline gap-3 sm:gap-4">
+          <span className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tighter">
             {formatTemp(w.temperatureCelsius, w.temperatureFahrenheit)}
           </span>
           <div className="text-sm text-[#bbbbbb] font-light">
-            <div className="uppercase tracking-wider">
+            <div className="uppercase tracking-wider text-xs sm:text-sm">
               FEELS LIKE {formatTemp(w.feelsLikeCelsius)}
             </div>
-            <div className="text-white font-bold uppercase tracking-wide text-base mt-0.5">
+            <div className="text-white font-bold uppercase tracking-wide text-sm sm:text-base mt-0.5">
               {w.conditionText}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Primary Metrics Flex Container */}
-      <div className="flex flex-wrap gap-3">
+      {/* Primary Metrics Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Wind */}
-        <div className="w-[calc(50%-6px)] bg-[#0d0d0d] p-4 border border-[#262626]">
+        <div className="w-full bg-[#0d0d0d] p-4 border border-[#262626]">
           <div className="flex items-center justify-between">
             <TermTooltip termKey="windDirection">
               <span className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#7e7e7e]">
@@ -195,7 +195,7 @@ export default function WeatherDetails({ className = "", data: w, activeCity, is
         </div>
 
         {/* Humidity */}
-        <div className="w-[calc(50%-6px)] bg-[#0d0d0d] p-4 border border-[#262626]">
+        <div className="w-full bg-[#0d0d0d] p-4 border border-[#262626]">
           <div className="flex items-center justify-between">
             <TermTooltip termKey="humidity">
               <span className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#7e7e7e]">
@@ -214,7 +214,7 @@ export default function WeatherDetails({ className = "", data: w, activeCity, is
         </div>
 
         {/* Pressure */}
-        <div className="w-[calc(50%-6px)] bg-[#0d0d0d] p-4 border border-[#262626]">
+        <div className="w-full bg-[#0d0d0d] p-4 border border-[#262626]">
           <div className="flex items-center justify-between">
             <TermTooltip termKey="pressure">
               <span className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#7e7e7e]">
@@ -233,7 +233,7 @@ export default function WeatherDetails({ className = "", data: w, activeCity, is
         </div>
 
         {/* UV Index */}
-        <div className="w-[calc(50%-6px)] bg-[#0d0d0d] p-4 border border-[#262626]">
+        <div className="w-full bg-[#0d0d0d] p-4 border border-[#262626]">
           <div className="flex items-center justify-between">
             <TermTooltip termKey="uvIndex">
               <span className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#7e7e7e]">

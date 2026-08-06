@@ -9,6 +9,7 @@ export function useCityCache() {
 
     const city = useSelector((state: RootState) => state.city.city)
     const coords = useSelector((state: RootState) => state.city.coords)
+    const history = useSelector((state: RootState) => state.city.history || [])
 
     const getCity = () => {
         return city;
@@ -25,6 +26,7 @@ export function useCityCache() {
     return {
         city,
         coords,
+        history,
         getCity,
         setCity,
         deleteCity,
